@@ -418,6 +418,7 @@ def measure_ebur128(
     media_path: str | Path,
     start_sec: float | None = None,
     dur_sec: float | None = None,
+    pre_af: str | None = None,
 ) -> dict:
     """Measure EBU R128 loudness, true peak, and noise floor estimate via FFmpeg."""
     ffmpeg = find_ffmpeg()
@@ -426,7 +427,8 @@ def measure_ebur128(
         cmd.extend(["-ss", f"{start_sec:.3f}"])
     if dur_sec is not None:
         cmd.extend(["-t", f"{dur_sec:.3f}"])
-    cmd.extend(["-i", str(media_path), "-af", "ebur128=peak=true", "-f", "null", "-"])
+    af = f"{pre_af},ebur128=peak=true" if pre_af else "ebur128=peak=true"
+    cmd.extend(["-i", str(media_path), "-af", af, "-f", "null", "-"])
     res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     stderr = res.stderr
 

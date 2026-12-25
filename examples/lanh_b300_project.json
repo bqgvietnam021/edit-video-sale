@@ -68,7 +68,7 @@
     "true_peak_db": -1.0,
     "auto_center_voice": true,
     "machine_volume": 1.0,
-    "machine_target_lufs": -33.0,
+    "machine_target_lufs": -24.0,
     "machine_ducking": true,
     "bgm_path": null
   }

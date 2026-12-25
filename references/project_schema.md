@@ -32,7 +32,7 @@
     "true_peak_db": -1.0,
     "auto_center_voice": true,
     "machine_volume": 1.0,
-    "machine_target_lufs": -33.0,
+    "machine_target_lufs": -24.0,
     "machine_ducking": true,
     "bgm_path": null
   }
@@ -44,7 +44,7 @@
 - `target_lufs` / `true_peak_db`: Mục tiêu chuẩn hóa 2-pass EBU R128 (`-14.0 LUFS` / `-1.0 dBTP`).
 - `auto_center_voice`: `true` — tự phát hiện mic thu lệch 1 bên tai (`left_only`/`right_only`) để nhân đôi chuẩn tâm 2 kênh.
 - `machine_volume`: Hệ số tổng cho lớp tiếng máy B-roll (`1.0` = mức nền chuẩn, `0.0` = tắt toàn bộ tiếng máy).
-- `machine_target_lufs` & `machine_ducking`: Mỗi shot B-roll có `audio_gain > 0` được tự động chuẩn hóa về `-33.0 LUFS` kèm voice-pocket EQ (`1–3.5 kHz` dip), sau đó sidechain ducking tự ép xuống `~ -26 dB` dưới giọng khi MC nói.
+- `machine_target_lufs` & `machine_ducking`: Mỗi shot B-roll có `audio_gain > 0` được tự động chuẩn hóa *sau* EQ khoét giọng (`2.4 kHz`) về `-24.0 LUFS`, sau đó sidechain ducking nhẹ tự hạ êm `~3–5 dB` (`~ -13 đến -15 dB` dưới giọng khi MC nói).
 - `shots[].audio_gain`: `0.0` = tắt tiếng shot đó, `0.8..1.0` = trọng số tương đối trên nền máy chuẩn (tự động tương thích ngược nếu file cũ dùng `0.08..0.14`).
 - `bgm_path`: Luôn giữ `null` (không chèn nhạc nền).
 

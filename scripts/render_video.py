@@ -389,6 +389,9 @@ def process_mc_voice_2pass(
     }
 
 
+BROLL_EQ_CHAIN = "highpass=f=110:p=2,lowpass=f=5500:p=2,equalizer=f=2400:t=q:w=1.1:g=-4.5"
+
+
 def build_normalized_broll_audio(
     ffmpeg: str,
     proj: dict,
@@ -399,11 +402,11 @@ def build_normalized_broll_audio(
 ) -> bool:
     """Normalize each active B-roll audio segment with voice-pocket EQ into a unified 48 kHz bed."""
     broll_aud_dir.mkdir(parents=True, exist_ok=True)
-    sentinel = broll_aud_dir / ".pipeline_v2"
+    sentinel = broll_aud_dir / ".pipeline_v3"
     rebuild = force or not sentinel.exists()
 
     aud_cfg = proj.get("audio", {})
-    machine_target_lufs = float(aud_cfg.get("machine_target_lufs", -33.0))
+    machine_target_lufs = float(aud_cfg.get("machine_target_lufs", -24.0))
     footage_dir = Path(proj["footage_dir"])
     gain_map, is_legacy = resolve_shot_audio_gains(proj["shots"])
     if is_legacy:
@@ -443,7 +446,7 @@ def build_normalized_broll_audio(
                     "-t", f"{dur:.4f}", "-c:a", "pcm_s16le", str(a_out),
                 ])
             else:
-                seg_stats = measure_ebur128(src, start_sec=in_s, dur_sec=dur)
+                seg_stats = measure_ebur128(src, start_sec=in_s, dur_sec=dur, pre_af=BROLL_EQ_CHAIN)
                 if seg_stats["integrated_lufs"] <= -65.0:
                     run_cmd([
                         ffmpeg, "-y", "-f", "lavfi",
@@ -457,8 +460,7 @@ def build_normalized_broll_audio(
                     fade_st = max(0.0, dur - 0.06)
                     af = (
                         f"aformat=sample_rates={AUDIO_SAMPLE_RATE}:channel_layouts=stereo,"
-                        f"highpass=f=140:p=2,lowpass=f=4500:p=2,"
-                        f"equalizer=f=2200:t=q:w=1.0:g=-6.0,"
+                        f"{BROLL_EQ_CHAIN},"
                         f"volume={total_db:.2f}dB,"
                         f"afade=t=in:d=0.06,afade=t=out:st={fade_st:.3f}:d=0.06"
                     )
@@ -471,7 +473,7 @@ def build_normalized_broll_audio(
     list_path = broll_aud_dir.parent / "ba.txt"
     list_path.write_text("\n".join(a_lines), encoding="utf-8")
     run_cmd([ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(list_path), "-c", "copy", str(out_wav)])
-    sentinel.write_text("v2", encoding="utf-8")
+    sentinel.write_text("v3", encoding="utf-8")
     return has_any_broll_audio
 
 
@@ -502,7 +504,7 @@ def mix_master_audio(
         fc = (
             f"[0:a]aformat=sample_rates={AUDIO_SAMPLE_RATE}:channel_layouts=stereo,asplit=2[v_mix][v_sc];"
             f"[1:a]aformat=sample_rates={AUDIO_SAMPLE_RATE}:channel_layouts=stereo,volume={mach_vol:.4f}[m_raw];"
-            f"[m_raw][v_sc]sidechaincompress=threshold=0.05:ratio=4:attack=15:release=260:knee=4:detection=rms:makeup=1[m_duck];"
+            f"[m_raw][v_sc]sidechaincompress=threshold=0.06:ratio=2.2:attack=18:release=240:knee=6:detection=rms:makeup=1[m_duck];"
             f"[v_mix][m_duck]amix=inputs=2:normalize=0:duration=first,{lim}[aout]"
         )
     else:
